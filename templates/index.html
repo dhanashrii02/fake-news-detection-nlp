@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeritasNLP — Fake News Detection &amp; Forensic Linguistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">V</div>
+        <div>
+          <h1>VeritasNLP</h1>
+          <p>Fake News Detection &amp; Forensic Linguistics</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary">
+        <button class="nav-tab active" data-view="analyzer">Article Analyzer</button>
+        <button class="nav-tab" data-view="batch">Batch CSV</button>
+        <button class="nav-tab" data-view="insights">Model Insights</button>
+        <button class="nav-tab" data-view="history">History</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="model-pill" id="activeModelBadge">Loading model...</span>
+        <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: ARTICLE ANALYZER -->
+    <section class="view active" id="view-analyzer">
+      <div class="analyzer-grid">
+        <div class="card input-card">
+          <div class="card-header">
+            <div>
+              <h2>Inspect News Article</h2>
+              <p class="muted">Paste a headline and article body, or load a test sample below.</p>
+            </div>
+            <span class="badge-subtle" id="liveWordCount">0 words</span>
+          </div>
+
+          <div class="preset-strip" id="presetStrip">
+            <span class="preset-label">Samples:</span>
+          </div>
+
+          <div class="form-group">
+            <label for="articleTitle">Headline / Title <span class="muted">(optional)</span></label>
+            <input
+              type="text"
+              id="articleTitle"
+              placeholder="e.g., Central bank holds benchmark rate steady amid cooling inflation"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="articleText">Article Body / Claim Text</label>
+            <textarea
+              id="articleText"
+              rows="10"
+              placeholder="Paste the news article paragraph or social media claim you want VeritasNLP to verify..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="saveHistoryCheck" checked />
+              <span>Save to History</span>
+            </label>
+            <div class="btn-group">
+              <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
+              <button type="button" class="btn btn-primary" id="analyzeBtn">
+                <span id="analyzeBtnText">Analyze Article</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="alert error-alert hidden" id="analyzerError"></div>
+        </div>
+
+        <div class="card result-card" id="resultCard">
+          <div class="empty-state" id="resultEmpty">
+            <div class="empty-icon">🔍</div>
+            <h3>Ready for Forensic NLP Scan</h3>
+            <p class="muted">
+              VeritasNLP combines word n-grams, character morphology, and 11 linguistic forensics
+              features to classify articles and highlight credibility vs. manipulation signals.
+            </p>
+          </div>
+
+          <div class="result-content hidden" id="resultContent">
+            <div class="verdict-banner" id="verdictBanner">
+              <div>
+                <span class="verdict-chip" id="verdictLabel">REAL</span>
+                <h3 id="verdictTier">High-Confidence Real</h3>
+              </div>
+              <div class="confidence-block">
+                <span class="confidence-val" id="confidenceVal">96.4%</span>
+                <span class="muted">Confidence</span>
+              </div>
+            </div>
+
+            <div class="prob-section">
+              <div class="prob-labels">
+                <span>Real News: <strong id="realProbVal">0%</strong></span>
+                <span>Fake / Misleading: <strong id="fakeProbVal">0%</strong></span>
+              </div>
+              <div class="prob-bar">
+                <div class="prob-fill real" id="realProbBar" style="width: 50%"></div>
+                <div class="prob-fill fake" id="fakeProbBar" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="metrics-mini-grid">
+              <div class="mini-stat">
+                <span class="mini-label">Sensationalism</span>
+                <strong id="statSensational">0/100</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Attribution</span>
+                <strong id="statAttribution">0/100</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Caps Ratio</span>
+                <strong id="statCaps">0%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Exclamations</span>
+                <strong id="statExclam">0</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Lexical Diversity</span>
+                <strong id="statDiversity">0%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Word Count</span>
+                <strong id="statWords">0</strong>
+              </div>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-header">
+                <h4>Token-Level Forensic Heatmap</h4>
+                <div class="legend">
+                  <span class="legend-dot fake"></span>Fake cue
+                  <span class="legend-dot real"></span>Credible cue
+                </div>
+              </div>
+              <div class="heatmap-box" id="heatmapBox"></div>
+            </div>
+
+            <div class="drivers-grid">
+              <div class="sub-panel">
+                <h4>Top Fake-Signal N-grams</h4>
+                <div class="driver-list" id="fakeDriversList"></div>
+              </div>
+              <div class="sub-panel">
+                <h4>Top Credibility N-grams</h4>
+                <div class="driver-list" id="realDriversList"></div>
+              </div>
+            </div>
+
+            <div class="sub-panel">
+              <h4>Forensic Verification Notes</h4>
+              <ul class="notes-list" id="notesList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BATCH CSV -->
+    <section class="view" id="view-batch">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Batch CSV Verification</h2>
+            <p class="muted">Upload a CSV file containing <code>text</code> (and optional <code>title</code>) columns.</p>
+          </div>
+          <div class="btn-group">
+            <a href="/api/sample-csv" class="btn btn-ghost">Download Sample CSV</a>
+            <button type="button" class="btn btn-primary hidden" id="exportBatchBtn">Export Results CSV</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="csvDropzone">
+          <input type="file" id="csvFileInput" accept=".csv" hidden />
+          <div class="dropzone-icon">📄</div>
+          <p><strong>Click to choose a CSV</strong> or drag and drop it here</p>
+          <span class="muted">Maximum file size: 5 MB</span>
+        </div>
+
+        <div class="alert error-alert hidden" id="batchError"></div>
+
+        <div class="hidden" id="batchResultsWrap">
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <span class="muted">Articles Scanned</span>
+              <strong id="batchTotal">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="muted">Flagged Fake</span>
+              <strong class="text-fake" id="batchFake">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="muted">Verified Real</span>
+              <strong class="text-real" id="batchReal">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="muted">Misinformation Rate</span>
+              <strong id="batchRate">0%</strong>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Headline / Snippet</th>
+                  <th>Verdict</th>
+                  <th>Fake Prob.</th>
+                  <th>Sensationalism</th>
+                  <th>Attribution</th>
+                  <th>Words</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MODEL INSIGHTS -->
+    <section class="view" id="view-insights">
+      <div class="insights-grid">
+        <div class="card full-span">
+          <div class="card-header">
+            <div>
+              <h2>NLP Pipeline &amp; Model Benchmark Leaderboard</h2>
+              <p class="muted">
+                Hybrid FeatureUnion: Word TF-IDF (1–2 grams) + Character N-grams (3–5) + 11 Forensic Linguistic Signals.
+              </p>
+            </div>
+            <span class="badge-subtle" id="datasetMetaBadge">Loading dataset stats...</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>5-Fold CV F1</th>
+                  <th>Test Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>Test F1</th>
+                  <th>ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Top Global Misinformation Indicators</h3>
+          <p class="muted">Highest positive weights toward FAKE across the corpus.</p>
+          <div class="driver-list" id="globalFakeIndicators"></div>
+        </div>
+
+        <div class="card">
+          <h3>Top Global Credibility Indicators</h3>
+          <p class="muted">Highest weights toward REAL reporting across the corpus.</p>
+          <div class="driver-list" id="globalRealIndicators"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: HISTORY -->
+    <section class="view" id="view-history">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Saved Verification History</h2>
+            <p class="muted">Stored locally in SQLite (<code>data/predictions.db</code>). Click any entry to reload.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="clearHistoryBtn">Clear All</button>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
