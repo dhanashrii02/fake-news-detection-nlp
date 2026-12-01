@@ -116,6 +116,13 @@ class VeritasNLPTestSuite(unittest.TestCase):
         self.assertEqual(batch_json["summary"]["total"], 6)
         self.assertEqual(len(batch_json["results"]), 6)
 
+    def test_streamlit_app_renders(self) -> None:
+        from streamlit.testing.v1 import AppTest
+
+        at = AppTest.from_file(str(PROJECT_ROOT / "streamlit_app.py")).run(timeout=20)
+        self.assertFalse(at.exception)
+        self.assertTrue(len(at.title) >= 1)
+
 
 if __name__ == "__main__":
     unittest.main()

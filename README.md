@@ -18,9 +18,12 @@ An end-to-end **Fake News Detection & Forensic Linguistics** web application pow
 ```text
 fake_news_detection_nlp/
 ├── app.py                     # Flask server & REST APIs
+├── streamlit_app.py           # Streamlit Community Cloud entrypoint
+├── .streamlit/config.toml       # Streamlit dark theme & server config
 ├── ml/
 │   ├── nlp_features.py        # Text cleaner & 11-feature linguistic forensics extractor
 │   ├── dataset_builder.py     # Multi-domain REAL/FAKE news corpus generator
+│   ├── presets.py             # Shared sample news presets
 │   ├── train_model.py         # Multi-model CV benchmark & model/metadata export
 │   └── predictor.py           # Inference, token-level XAI heatmap & batch scoring
 ├── data/
@@ -41,15 +44,32 @@ fake_news_detection_nlp/
 └── requirements.txt
 ```
 
+## One-Click Public Cloud Deployment (Free 24/7 URL)
+
+Deploy directly from GitHub so anyone worldwide can access your app:
+
+- **Streamlit Community Cloud** (Recommended — free public `*.streamlit.app` URL):
+  - [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=dhanashrii02/fake-news-detection-nlp&branch=main&mainModule=streamlit_app.py)
+  - Entry file: `streamlit_app.py`
+- **Render.com** (Flask + Gunicorn):
+  - [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/dhanashrii02/fake-news-detection-nlp)
+- **Railway / Heroku**: Uses `Procfile` (`gunicorn app:app --bind 0.0.0.0:$PORT`).
+- **Docker / Hugging Face Spaces**: Uses the included `Dockerfile` (port `7860`).
+
 ## Quick Start (Local)
 
 ```bash
 pip install -r requirements.txt
 python ml/train_model.py
+
+# Run Streamlit UI
+streamlit run streamlit_app.py
+
+# Or run Flask Dashboard
 python app.py
 ```
 
-Open `http://127.0.0.1:5000` in your browser.
+Open `http://localhost:8501` (Streamlit) or `http://127.0.0.1:5000` (Flask) in your browser.
 
 ### Train on a Custom Dataset (Optional)
 
